@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nostr DM Bot - Test Suite</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            flex: 1;
+            min-width: 150px;
+            padding: 15px 25px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #5a6268;
+        }
+
+        .accounts-section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .accounts-section.visible {
+            display: block;
+        }
+
+        .account-box {
+            background: white;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .account-box:last-child {
+            margin-bottom: 0;
+        }
+
+        .account-box h3 {
+            font-size: 16px;
+            margin-bottom: 10px;
+            color: #667eea;
+        }
+
+        .credential {
+            margin: 8px 0;
+            font-size: 13px;
+        }
+
+        .credential-label {
+            font-weight: 600;
+            color: #666;
+            display: inline-block;
+            width: 80px;
+        }
+
+        .credential-value {
+            font-family: 'Courier New', monospace;
+            color: #333;
+            word-break: break-all;
+            background: #f8f9fa;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+            max-width: calc(100% - 90px);
+        }
+
+        .log-container {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border-radius: 8px;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            max-height: 500px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+        }
+
+        .log-container:empty::before {
+            content: 'Logs will appear here...';
+            color: #666;
+            font-style: italic;
+        }
+
+        .log-line {
+            margin: 4px 0;
+            padding: 2px 0;
+        }
+
+        .log-success {
+            color: #4ade80;
+        }
+
+        .log-error {
+            color: #f87171;
+        }
+
+        .log-info {
+            color: #60a5fa;
+        }
+
+        .log-warning {
+            color: #fbbf24;
+        }
+
+        .log-header {
+            color: #a78bfa;
+            font-weight: bold;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        .log-indent {
+            padding-left: 20px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .status-running {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .summary-box {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .summary-box.visible {
+            display: block;
+        }
+
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .summary-item:last-child {
+            border-bottom: none;
+        }
+
+        .summary-label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 12px;
+            border-top: 1px solid #e5e7eb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 Nostr DM Bot - Test Suite</h1>
+            <p>Test NIP-04 and NIP-17 direct messaging protocols</p>
+        </div>
+
+        <div class="content">
+            <div class="button-group">
+                <button id="runTestBtn" class="btn-primary">
+                    ▶ Run Full Test Suite
+                </button>
+                <button id="clearBtn" class="btn-secondary">
+                    🗑 Clear Logs
+                </button>
+            </div>
+
+            <div id="accountsSection" class="accounts-section">
+                <h2 style="margin-bottom: 15px; color: #333;">Test Accounts</h2>
+                <div class="account-box">
+                    <h3>👤 Sender Account</h3>
+                    <div class="credential">
+                        <span class="credential-label">NSEC:</span>
+                        <span class="credential-value" id="senderNsec">-</span>
+                    </div>
+                    <div class="credential">
+                        <span class="credential-label">NPUB:</span>
+                        <span class="credential-value" id="senderNpub">-</span>
+                    </div>
+                    <div class="credential">
+                        <span class="credential-label">Pubkey:</span>
+                        <span class="credential-value" id="senderPubkey">-</span>
+                    </div>
+                </div>
+                <div class="account-box">
+                    <h3>👥 Follower Account</h3>
+                    <div class="credential">
+                        <span class="credential-label">NSEC:</span>
+                        <span class="credential-value" id="followerNsec">-</span>
+                    </div>
+                    <div class="credential">
+                        <span class="credential-label">NPUB:</span>
+                        <span class="credential-value" id="followerNpub">-</span>
+                    </div>
+                    <div class="credential">
+                        <span class="credential-label">Pubkey:</span>
+                        <span class="credential-value" id="followerPubkey">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="logContainer" class="log-container"></div>
+
+            <div id="summaryBox" class="summary-box">
+                <h2 style="margin-bottom: 15px; color: #333;">Test Results</h2>
+                <div class="summary-item">
+                    <span class="summary-label">Contact List Published</span>
+                    <span id="resultContactList">-</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">Follower Verified</span>
+                    <span id="resultFollower">-</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">NIP-04 DM Sent</span>
+                    <span id="resultNip04Sent">-</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">NIP-04 DM Verified</span>
+                    <span id="resultNip04Verified">-</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">NIP-17 DM Sent</span>
+                    <span id="resultNip17Sent">-</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">NIP-17 DM Verified</span>
+                    <span id="resultNip17Verified">-</span>
+                </div>
+            </div>
+
+            <div class="footer">
+                Powered by nostr-tools • Open source Nostr protocol testing
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { SimplePool, finalizeEvent, generateSecretKey, getPublicKey, nip19, nip04 } from 'https://esm.sh/nostr-tools@2.10.2';
+        import * as nip17 from 'https://esm.sh/nostr-tools@2.10.2/nip17';
+
+        const TEST_RELAYS = [
+            'wss://relay.damus.io',
+            'wss://nostr-pub.wellorder.net',
+            'wss://relay.nostr.band'
+        ];
+
+        const TEST_MESSAGE_NIP04 = 'This is a NIP-04 encrypted test message from nostr-dm-bot!';
+        const TEST_MESSAGE_NIP17 = 'This is a NIP-17 gift-wrapped test message from nostr-dm-bot!';
+
+        let senderSk, senderPk, senderNsec, senderNpub;
+        let followerSk, followerPk, followerNsec, followerNpub;
+        let pool;
+
+        const logContainer = document.getElementById('logContainer');
+        const runTestBtn = document.getElementById('runTestBtn');
+        const clearBtn = document.getElementById('clearBtn');
+
+        function log(message, type = 'info') {
+            const line = document.createElement('div');
+            line.className = `log-line log-${type}`;
+            line.textContent = message;
+            logContainer.appendChild(line);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        function logHeader(message) {
+            const line = document.createElement('div');
+            line.className = 'log-line log-header';
+            line.textContent = message;
+            logContainer.appendChild(line);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        function logIndent(message, type = 'info') {
+            const line = document.createElement('div');
+            line.className = `log-line log-indent log-${type}`;
+            line.textContent = message;
+            logContainer.appendChild(line);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        function updateResult(elementId, success) {
+            const element = document.getElementById(elementId);
+            element.textContent = success ? '✓' : '✗';
+            element.className = `status-badge ${success ? 'status-success' : 'status-error'}`;
+        }
+
+        function showAccounts() {
+            document.getElementById('accountsSection').classList.add('visible');
+            document.getElementById('senderNsec').textContent = senderNsec;
+            document.getElementById('senderNpub').textContent = senderNpub;
+            document.getElementById('senderPubkey').textContent = senderPk;
+            document.getElementById('followerNsec').textContent = followerNsec;
+            document.getElementById('followerNpub').textContent = followerNpub;
+            document.getElementById('followerPubkey').textContent = followerPk;
+        }
+
+        function showSummary() {
+            document.getElementById('summaryBox').classList.add('visible');
+        }
+
+        async function generateAccounts() {
+            logHeader('=== Step 1: Generating Test Accounts ===');
+            
+            senderSk = generateSecretKey();
+            senderPk = getPublicKey(senderSk);
+            senderNsec = nip19.nsecEncode(senderSk);
+            senderNpub = nip19.npubEncode(senderPk);
+
+            followerSk = generateSecretKey();
+            followerPk = getPublicKey(followerSk);
+            followerNsec = nip19.nsecEncode(followerSk);
+            followerNpub = nip19.npubEncode(followerPk);
+
+            log('✓ Sender account created', 'success');
+            logIndent(`NSEC: ${senderNsec}`);
+            logIndent(`NPUB: ${senderNpub}`);
+            logIndent(`Pubkey: ${senderPk}`);
+            
+            log('✓ Follower account created', 'success');
+            logIndent(`NSEC: ${followerNsec}`);
+            logIndent(`NPUB: ${followerNpub}`);
+            logIndent(`Pubkey: ${followerPk}`);
+
+            showAccounts();
+        }
+
+        async function publishContactList() {
+            logHeader('\n=== Step 2: Publishing Contact List ===');
+            
+            const contactListEvent = {
+                kind: 3,
+                created_at: Math.floor(Date.now() / 1000),
+                tags: [['p', senderPk, '', 'Test follow']],
+                content: ''
+            };
+
+            const signedEvent = finalizeEvent(contactListEvent, followerSk);
+            
+            try {
+                const results = await Promise.allSettled(pool.publish(TEST_RELAYS, signedEvent));
+                const successful = results.filter(r => r.status === 'fulfilled').length;
+                log(`✓ Contact list published to ${successful}/${TEST_RELAYS.length} relays`, 'success');
+                logIndent(`Event ID: ${signedEvent.id}`);
+                return true;
+            } catch (err) {
+                log('✗ Failed to publish contact list', 'error');
+                logIndent(err.message, 'error');
+                return false;
+            }
+        }
+
+        async function verifyFollower() {
+            logHeader('\n=== Step 3: Verifying Follower ===');
+            log('Waiting 3 seconds for relay propagation...');
+            await new Promise(resolve => setTimeout(resolve, 3000));
+            
+            try {
+                const events = await pool.querySync(TEST_RELAYS, {
+                    kinds: [3],
+                    '#p': [senderPk]
+                });
+                
+                log(`✓ Received ${events.length} contact list events`, 'success');
+                
+                const followerFound = events.some(event => event.pubkey === followerPk);
+                
+                if (followerFound) {
+                    log('✓ Follower found in contact lists!', 'success');
+                    return true;
+                } else {
+                    log('✗ Follower NOT found in contact lists', 'warning');
+                    logIndent('This might be due to relay delays or filter support', 'warning');
+                    logIndent('Continuing with test anyway...', 'warning');
+                    return false;
+                }
+            } catch (err) {
+                log('✗ Error querying for followers', 'error');
+                logIndent(err.message, 'error');
+                return false;
+            }
+        }
+
+        async function sendNip04DirectMessage() {
+            logHeader('\n=== NIP-04 Test (Legacy Encrypted DMs) ===');
+            logHeader('Step 4a: Sending NIP-04 Encrypted DM');
+            
+            try {
+                const encryptedContent = await nip04.encrypt(senderSk, followerPk, TEST_MESSAGE_NIP04);
+                log('✓ Message encrypted', 'success');
+                
+                const dmEvent = {
+                    kind: 4,
+                    created_at: Math.floor(Date.now() / 1000),
+                    tags: [['p', followerPk]],
+                    content: encryptedContent
+                };
+
+                const signedEvent = finalizeEvent(dmEvent, senderSk);
+                
+                const results = await Promise.allSettled(pool.publish(TEST_RELAYS, signedEvent));
+                const successful = results.filter(r => r.status === 'fulfilled').length;
+                log(`✓ NIP-04 DM published to ${successful}/${TEST_RELAYS.length} relays`, 'success');
+                logIndent(`Event ID: ${signedEvent.id}`);
+                logIndent(`Encrypted content length: ${encryptedContent.length} chars`);
+                return signedEvent.id;
+            } catch (err) {
+                log('✗ Failed to send NIP-04 DM', 'error');
+                logIndent(err.message, 'error');
+                return null;
+            }
+        }
+
+        async function verifyNip04DirectMessage(expectedEventId) {
+            logHeader('Step 5a: Verifying NIP-04 DM');
+            log('Waiting 3 seconds for relay propagation...');
+            await new Promise(resolve => setTimeout(resolve, 3000));
+            
+            try {
+                const events = await pool.querySync(TEST_RELAYS, {
+                    kinds: [4],
+                    authors: [senderPk],
+                    limit: 100
+                });
+                
+                log(`✓ Received ${events.length} NIP-04 DM events from sender`, 'success');
+                
+                const dmFound = events.find(event => event.id === expectedEventId);
+                
+                if (dmFound) {
+                    log('✓ NIP-04 DM found on relay!', 'success');
+                    logIndent(`Event ID: ${dmFound.id}`);
+                    logIndent(`From: ${dmFound.pubkey.substring(0, 16)}...`);
+                    
+                    const recipientTag = dmFound.tags.find(t => t[0] === 'p');
+                    if (recipientTag) {
+                        logIndent(`To: ${recipientTag[1].substring(0, 16)}...`);
+                    }
+                    
+                    const isToFollower = dmFound.tags.some(t => t[0] === 'p' && t[1] === followerPk);
+                    if (!isToFollower) {
+                        log('✗ DM found but not addressed to follower', 'error');
+                        return false;
+                    }
+                    
+                    try {
+                        const decryptedContent = await nip04.decrypt(followerSk, senderPk, dmFound.content);
+                        log('✓ Message decrypted successfully!', 'success');
+                        logIndent(`Decrypted content: ${decryptedContent}`);
+                        
+                        if (decryptedContent === TEST_MESSAGE_NIP04) {
+                            log('✓ Decrypted message matches original!', 'success');
+                            return true;
+                        } else {
+                            log('✗ Decrypted message does not match original', 'error');
+                            return false;
+                        }
+                    } catch (err) {
+                        log('✗ Failed to decrypt message', 'error');
+                        logIndent(err.message, 'error');
+                        return false;
+                    }
+                } else {
+                    log('✗ NIP-04 DM not found in query results', 'error');
+                    return false;
+                }
+            } catch (err) {
+                log('✗ Error verifying NIP-04 DM', 'error');
+                logIndent(err.message, 'error');
+                return false;
+            }
+        }
+
+        async function sendNip17DirectMessage() {
+            logHeader('\n=== NIP-17 Test (Gift-Wrapped DMs) ===');
+            logHeader('Step 4b: Sending NIP-17 Gift-Wrapped DM');
+            
+            try {
+                log('✓ Preparing message', 'success');
+                logIndent(`Content: ${TEST_MESSAGE_NIP17}`);
+                
+                const recipient = {
+                    publicKey: followerPk,
+                    relayUrl: TEST_RELAYS[0]
+                };
+                
+                const giftWrap = nip17.wrapEvent(senderSk, recipient, TEST_MESSAGE_NIP17);
+                
+                log('✓ Gift-wrapped event created', 'success');
+                logIndent(`Kind: ${giftWrap.kind} (gift wrap)`);
+                logIndent(`Pubkey: ${giftWrap.pubkey.substring(0, 16)}... (ephemeral)`);
+                
+                const results = await Promise.allSettled(pool.publish(TEST_RELAYS, giftWrap));
+                const successful = results.filter(r => r.status === 'fulfilled').length;
+                log(`✓ Gift wrap published to ${successful}/${TEST_RELAYS.length} relays`, 'success');
+                logIndent(`Event ID: ${giftWrap.id}`);
+                
+                return giftWrap.id;
+            } catch (err) {
+                log('✗ Failed to send NIP-17 DM', 'error');
+                logIndent(err.message, 'error');
+                return null;
+            }
+        }
+
+        async function verifyNip17DirectMessage(expectedEventId) {
+            logHeader('Step 5b: Verifying and Unwrapping NIP-17 DM');
+            log('Waiting 3 seconds for relay propagation...');
+            await new Promise(resolve => setTimeout(resolve, 3000));
+            
+            try {
+                const events = await pool.querySync(TEST_RELAYS, {
+                    kinds: [1059],
+                    '#p': [followerPk],
+                    limit: 100
+                });
+                
+                log(`✓ Received ${events.length} gift wrap events`, 'success');
+                
+                const giftWrap = events.find(event => event.id === expectedEventId);
+                
+                if (giftWrap) {
+                    log('✓ Gift wrap found on relay!', 'success');
+                    logIndent(`Event ID: ${giftWrap.id}`);
+                    logIndent(`Kind: ${giftWrap.kind}`);
+                    logIndent(`Ephemeral pubkey: ${giftWrap.pubkey.substring(0, 16)}...`);
+                    
+                    try {
+                        const unwrapped = nip17.unwrapEvent(giftWrap, followerSk);
+                        
+                        log('✓ Gift wrap unwrapped successfully!', 'success');
+                        logIndent(`Rumor kind: ${unwrapped.kind}`);
+                        logIndent(`Sender: ${unwrapped.pubkey.substring(0, 16)}...`);
+                        logIndent(`Content: ${unwrapped.content}`);
+                        
+                        if (unwrapped.content === TEST_MESSAGE_NIP17 && unwrapped.pubkey === senderPk) {
+                            log('✓ Message content and sender verified!', 'success');
+                            return true;
+                        } else {
+                            log('✗ Message content or sender mismatch', 'error');
+                            return false;
+                        }
+                    } catch (err) {
+                        log('✗ Failed to unwrap gift wrap', 'error');
+                        logIndent(err.message, 'error');
+                        return false;
+                    }
+                } else {
+                    log('✗ Gift wrap not found in query results', 'error');
+                    return false;
+                }
+            } catch (err) {
+                log('✗ Error verifying NIP-17 DM', 'error');
+                logIndent(err.message, 'error');
+                return false;
+            }
+        }
+
+        async function runTests() {
+            runTestBtn.disabled = true;
+            logContainer.innerHTML = '';
+            document.getElementById('summaryBox').classList.remove('visible');
+            
+            logHeader('=== Nostr DM Bot - Unified Test Suite ===\n');
+            
+            const results = {
+                contactListPublished: false,
+                followerVerified: false,
+                nip04DmSent: false,
+                nip04DmVerified: false,
+                nip17DmSent: false,
+                nip17DmVerified: false
+            };
+
+            try {
+                pool = new SimplePool();
+                
+                await generateAccounts();
+                
+                results.contactListPublished = await publishContactList();
+                updateResult('resultContactList', results.contactListPublished);
+                
+                if (!results.contactListPublished) {
+                    log('\n✗ Test failed: Could not publish contact list', 'error');
+                    runTestBtn.disabled = false;
+                    showSummary();
+                    return;
+                }
+                
+                results.followerVerified = await verifyFollower();
+                updateResult('resultFollower', results.followerVerified);
+                
+                const nip04DmEventId = await sendNip04DirectMessage();
+                results.nip04DmSent = !!nip04DmEventId;
+                updateResult('resultNip04Sent', results.nip04DmSent);
+                
+                if (nip04DmEventId) {
+                    results.nip04DmVerified = await verifyNip04DirectMessage(nip04DmEventId);
+                    updateResult('resultNip04Verified', results.nip04DmVerified);
+                }
+                
+                const nip17DmEventId = await sendNip17DirectMessage();
+                results.nip17DmSent = !!nip17DmEventId;
+                updateResult('resultNip17Sent', results.nip17DmSent);
+                
+                if (nip17DmEventId) {
+                    results.nip17DmVerified = await verifyNip17DirectMessage(nip17DmEventId);
+                    updateResult('resultNip17Verified', results.nip17DmVerified);
+                }
+                
+                logHeader('\n=== Test Results Summary ===');
+                log(`Contact list published: ${results.contactListPublished ? '✓' : '✗'}`, results.contactListPublished ? 'success' : 'error');
+                log(`Follower verified: ${results.followerVerified ? '✓' : '✗'}`, results.followerVerified ? 'success' : 'warning');
+                log('\nNIP-04 (Legacy Encrypted DMs):');
+                logIndent(`DM sent: ${results.nip04DmSent ? '✓' : '✗'}`, results.nip04DmSent ? 'success' : 'error');
+                logIndent(`DM verified: ${results.nip04DmVerified ? '✓' : '✗'}`, results.nip04DmVerified ? 'success' : 'error');
+                log('\nNIP-17 (Gift-Wrapped DMs):');
+                logIndent(`DM sent: ${results.nip17DmSent ? '✓' : '✗'}`, results.nip17DmSent ? 'success' : 'error');
+                logIndent(`DM verified: ${results.nip17DmVerified ? '✓' : '✗'}`, results.nip17DmVerified ? 'success' : 'error');
+                
+                const allPassed = results.contactListPublished && 
+                                  results.nip04DmSent && 
+                                  results.nip04DmVerified &&
+                                  results.nip17DmSent &&
+                                  results.nip17DmVerified;
+                
+                if (allPassed) {
+                    log('\n✓ All tests passed!', 'success');
+                } else {
+                    log('\n✗ Some tests failed', 'error');
+                }
+                
+                showSummary();
+                
+            } catch (err) {
+                log('\n✗ Test failed with error:', 'error');
+                logIndent(err.message, 'error');
+                console.error(err);
+            }
+            
+            runTestBtn.disabled = false;
+        }
+
+        runTestBtn.addEventListener('click', runTests);
+        
+        clearBtn.addEventListener('click', () => {
+            logContainer.innerHTML = '';
+            document.getElementById('accountsSection').classList.remove('visible');
+            document.getElementById('summaryBox').classList.remove('visible');
+        });
+    </script>
+</body>
+</html>

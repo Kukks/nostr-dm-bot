@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nostr DM Bot - Send Messages to Followers</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .section h2 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: #667eea;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .form-group small {
+            display: block;
+            margin-top: 5px;
+            color: #666;
+            font-size: 12px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 15px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            flex: 1;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #5a6268;
+        }
+
+        .btn-success {
+            background: #10b981;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background: #059669;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: #dc2626;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            border: 2px solid #e5e7eb;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e5e7eb;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .log-container {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border-radius: 8px;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+
+        .log-container:empty::before {
+            content: 'Activity logs will appear here...';
+            color: #666;
+            font-style: italic;
+        }
+
+        .log-line {
+            margin: 4px 0;
+            padding: 2px 0;
+        }
+
+        .log-success {
+            color: #4ade80;
+        }
+
+        .log-error {
+            color: #f87171;
+        }
+
+        .log-info {
+            color: #60a5fa;
+        }
+
+        .log-warning {
+            color: #fbbf24;
+        }
+
+        .log-header {
+            color: #a78bfa;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-idle {
+            background: #e5e7eb;
+            color: #666;
+        }
+
+        .status-running {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-paused {
+            background: #fed7aa;
+            color: #9a3412;
+        }
+
+        .status-complete {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .alert-info {
+            background: #dbeafe;
+            color: #1e40af;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .alert-warning {
+            background: #fef3c7;
+            color: #92400e;
+            border-left: 4px solid #f59e0b;
+        }
+
+        .alert-success {
+            background: #d1fae5;
+            color: #065f46;
+            border-left: 4px solid #10b981;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 12px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📨 Nostr DM Bot</h1>
+            <p>Send direct messages to your followers on Nostr</p>
+        </div>
+
+        <div class="content">
+            <!-- Configuration Section -->
+            <div class="section" id="configSection">
+                <h2>⚙️ Configuration</h2>
+                
+                <div class="form-group">
+                    <label>Your Private Key (NSEC)</label>
+                    <input type="password" id="nsecInput" placeholder="nsec1...">
+                    <small>⚠️ Your private key never leaves your browser. It's used only to sign messages.</small>
+                </div>
+
+                <div class="form-group">
+                    <label>Target Account (NPUB)</label>
+                    <input type="text" id="npubInput" placeholder="npub1...">
+                    <small>The account whose followers you want to message</small>
+                </div>
+
+                <div class="form-group">
+                    <label>Message</label>
+                    <textarea id="messageInput" placeholder="Enter your message here..."></textarea>
+                    <small>This message will be sent to all followers</small>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="encryptionMethod">Encryption Method</label>
+                        <select id="encryptionMethod" aria-label="Encryption Method">
+                            <option value="nip17" selected>NIP-17 (Recommended - Gift Wrapped)</option>
+                            <option value="nip04">NIP-04 (Legacy - Compatible)</option>
+                        </select>
+                        <small>NIP-17 provides better privacy</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="rateLimit">Messages Per Minute</label>
+                        <input type="number" id="rateLimit" value="30" min="1" max="120" aria-label="Messages Per Minute">
+                        <small>Rate limit to avoid overwhelming relays</small>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Relays (one per line)</label>
+                    <textarea id="relaysInput" rows="6">wss://relay.damus.io
+wss://relay.primal.net
+wss://nos.lol
+wss://relay.nostr.band
+wss://nostr-pub.wellorder.net
+wss://relay.snort.social</textarea>
+                    <small>More relays = better coverage. Each relay is queried individually.</small>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-secondary" id="fetchBtn">
+                        🔍 Fetch Followers (Preview)
+                    </button>
+                    <button class="btn-primary" id="startBtn" disabled>
+                        ▶ Start Sending Messages
+                    </button>
+                </div>
+            </div>
+
+            <!-- Status Section -->
+            <div class="section hidden" id="statusSection">
+                <h2>📊 Status <span class="status-badge status-idle" id="statusBadge">Idle</span></h2>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalFollowers">0</div>
+                        <div class="stat-label">Total Followers</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="sentCount">0</div>
+                        <div class="stat-label">Sent</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="failedCount">0</div>
+                        <div class="stat-label">Failed</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="remainingCount">0</div>
+                        <div class="stat-label">Remaining</div>
+                    </div>
+                </div>
+
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%">0%</div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-danger" id="pauseBtn" disabled>
+                        ⏸ Pause
+                    </button>
+                    <button class="btn-success" id="resumeBtn" disabled>
+                        ▶ Resume
+                    </button>
+                    <button class="btn-secondary" id="stopBtn" disabled>
+                        ⏹ Stop
+                    </button>
+                    <button class="btn-secondary" id="resetBtn">
+                        🔄 Reset
+                    </button>
+                </div>
+
+                <div id="logContainer" class="log-container"></div>
+            </div>
+        </div>
+
+        <div class="footer">
+            Powered by nostr-tools • Your keys never leave your browser
+        </div>
+    </div>
+
+    <script type="module">
+        import { SimplePool, finalizeEvent, generateSecretKey, getPublicKey, nip19, nip04 } from 'https://esm.sh/nostr-tools@2.10.2';
+        import * as nip17 from 'https://esm.sh/nostr-tools@2.10.2/nip17';
+
+        // State management
+        let state = {
+            privateKey: null,
+            publicKey: null,
+            targetPubkey: null,
+            followers: [],
+            sent: [],
+            failed: [],
+            pending: [],
+            retryCount: {},
+            isRunning: false,
+            isPaused: false,
+            pool: null,
+            config: {}
+        };
+
+        // DOM elements
+        const elements = {
+            nsecInput: document.getElementById('nsecInput'),
+            npubInput: document.getElementById('npubInput'),
+            messageInput: document.getElementById('messageInput'),
+            encryptionMethod: document.getElementById('encryptionMethod'),
+            rateLimit: document.getElementById('rateLimit'),
+            relaysInput: document.getElementById('relaysInput'),
+            fetchBtn: document.getElementById('fetchBtn'),
+            startBtn: document.getElementById('startBtn'),
+            pauseBtn: document.getElementById('pauseBtn'),
+            resumeBtn: document.getElementById('resumeBtn'),
+            stopBtn: document.getElementById('stopBtn'),
+            resetBtn: document.getElementById('resetBtn'),
+            statusSection: document.getElementById('statusSection'),
+            statusBadge: document.getElementById('statusBadge'),
+            totalFollowers: document.getElementById('totalFollowers'),
+            sentCount: document.getElementById('sentCount'),
+            failedCount: document.getElementById('failedCount'),
+            remainingCount: document.getElementById('remainingCount'),
+            progressFill: document.getElementById('progressFill'),
+            logContainer: document.getElementById('logContainer')
+        };
+
+        // Logging functions
+        function log(message, type = 'info') {
+            const line = document.createElement('div');
+            line.className = `log-line log-${type}`;
+            line.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            elements.logContainer.appendChild(line);
+            elements.logContainer.scrollTop = elements.logContainer.scrollHeight;
+        }
+
+        function logHeader(message) {
+            const line = document.createElement('div');
+            line.className = 'log-line log-header';
+            line.textContent = message;
+            elements.logContainer.appendChild(line);
+            elements.logContainer.scrollTop = elements.logContainer.scrollHeight;
+        }
+
+        // Update UI
+        function updateStats() {
+            elements.totalFollowers.textContent = state.followers.length;
+            elements.sentCount.textContent = state.sent.length;
+            elements.failedCount.textContent = state.failed.length;
+            elements.remainingCount.textContent = state.pending.length;
+
+            const total = state.followers.length;
+            const processed = state.sent.length + state.failed.length;
+            const percentage = total > 0 ? Math.round((processed / total) * 100) : 0;
+            
+            elements.progressFill.style.width = `${percentage}%`;
+            elements.progressFill.textContent = `${percentage}%`;
+        }
+
+        function setStatus(status) {
+            elements.statusBadge.className = `status-badge status-${status}`;
+            elements.statusBadge.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+        }
+
+        function updateButtons(running, paused) {
+            elements.startBtn.disabled = running;
+            elements.pauseBtn.disabled = !running || paused;
+            elements.resumeBtn.disabled = !paused;
+            elements.stopBtn.disabled = !running;
+            elements.fetchBtn.disabled = running;
+        }
+
+        // Get configuration
+        function getConfig() {
+            const relays = elements.relaysInput.value
+                .split('\n')
+                .map(r => r.trim())
+                .filter(r => r.length > 0);
+
+            return {
+                nsec: elements.nsecInput.value.trim(),
+                npub: elements.npubInput.value.trim(),
+                message: elements.messageInput.value.trim(),
+                encryptionMethod: elements.encryptionMethod.value,
+                messagesPerMinute: parseInt(elements.rateLimit.value) || 30,
+                relays: relays
+            };
+        }
+
+        // Validate configuration
+        function validateConfig(config, requireNsec = true) {
+            if (requireNsec && !config.nsec) {
+                alert('Please enter your NSEC private key');
+                return false;
+            }
+            if (!config.npub) {
+                alert('Please enter target NPUB');
+                return false;
+            }
+            if (requireNsec && !config.message) {
+                alert('Please enter a message');
+                return false;
+            }
+            if (config.relays.length === 0) {
+                alert('Please enter at least one relay');
+                return false;
+            }
+            return true;
+        }
+
+        // Decode keys
+        function decodeKeys(config) {
+            try {
+                if (config.nsec) {
+                    const { type, data } = nip19.decode(config.nsec);
+                    if (type !== 'nsec') throw new Error('Invalid NSEC format');
+                    state.privateKey = data;
+                    state.publicKey = getPublicKey(data);
+                }
+
+                const { type, data } = nip19.decode(config.npub);
+                if (type !== 'npub') throw new Error('Invalid NPUB format');
+                state.targetPubkey = data;
+
+                return true;
+            } catch (err) {
+                alert(`Error decoding keys: ${err.message}`);
+                return false;
+            }
+        }
+
+        // Fetch followers with improved reliability and per-relay queries
+        async function fetchFollowers() {
+            const config = getConfig();
+            if (!validateConfig(config, false)) return;
+            if (!decodeKeys(config)) return;
+
+            elements.fetchBtn.disabled = true;
+            elements.fetchBtn.innerHTML = '🔍 Fetching... <span class="spinner"></span>';
+            
+            logHeader('=== Fetching Followers ===');
+            log(`Target: ${config.npub.substring(0, 20)}...`, 'info');
+            log(`Target pubkey: ${state.targetPubkey.substring(0, 16)}...`, 'info');
+            log(`Querying ${config.relays.length} relays individually for maximum coverage...`, 'info');
+
+            try {
+                state.pool = new SimplePool();
+                const followers = new Set();
+                const relayStats = {};
+
+                // Query each relay individually with time-based pagination
+                for (const relay of config.relays) {
+                    log(`\nQuerying ${relay}...`, 'info');
+                    relayStats[relay] = { events: 0, followers: 0 };
+                    
+                    try {
+                        const relayEvents = [];
+                        const beforeCount = followers.size;
+                        let oldestTimestamp = Math.floor(Date.now() / 1000);
+                        let batchCount = 0;
+                        const maxBatches = 20; // Increased to handle large follower counts
+                        
+                        // Paginate through time to get all events
+                        while (batchCount < maxBatches) {
+                            batchCount++;
+                            let batchEvents = [];
+                            
+                            await new Promise((resolve) => {
+                                const timeout = setTimeout(() => {
+                                    sub.close();
+                                    resolve();
+                                }, 15000);
+                                
+                                let lastEventTime = Date.now();
+                                const idleTimeout = 2000;
+                                
+                                const checkIdle = setInterval(() => {
+                                    if (Date.now() - lastEventTime > idleTimeout) {
+                                        clearInterval(checkIdle);
+                                        clearTimeout(timeout);
+                                        sub.close();
+                                        resolve();
+                                    }
+                                }, 500);
+                                
+                                const sub = state.pool.subscribeMany(
+                                    [relay],
+                                    [
+                                        {
+                                            kinds: [3],
+                                            "#p": [state.targetPubkey],
+                                            until: oldestTimestamp,
+                                            limit: 1000
+                                        }
+                                    ],
+                                    {
+                                        onevent(event) {
+                                            lastEventTime = Date.now();
+                                            batchEvents.push(event);
+                                            
+                                            if (event.created_at < oldestTimestamp) {
+                                                oldestTimestamp = event.created_at;
+                                            }
+                                            
+                                            const includesTarget = event.tags.some(
+                                                tag => tag[0] === 'p' && tag[1] === state.targetPubkey
+                                            );
+                                            if (includesTarget) {
+                                                followers.add(event.pubkey);
+                                            }
+                                        },
+                                        oneose() {
+                                            clearInterval(checkIdle);
+                                            clearTimeout(timeout);
+                                            sub.close();
+                                            resolve();
+                                        }
+                                    }
+                                );
+                            });
+                            
+                            relayEvents.push(...batchEvents);
+                            
+                            if (relayEvents.length % 100 === 0 && relayEvents.length > 0) {
+                                log(`  Received ${relayEvents.length} events, ${followers.size} total followers...`, 'info');
+                            }
+                            
+                            // If we got fewer than 500 events, we've reached the end
+                            if (batchEvents.length < 500) {
+                                log(`  Batch ${batchCount}: ${batchEvents.length} events (reached end)`, 'info');
+                                break;
+                            }
+                            
+                            log(`  Batch ${batchCount}: ${batchEvents.length} events, continuing...`, 'info');
+                            oldestTimestamp -= 1; // Move timestamp back by 1 second for next batch
+                        }
+
+                        relayStats[relay].events = relayEvents.length;
+                        const newFollowers = followers.size - beforeCount;
+                        relayStats[relay].followers = newFollowers;
+                        log(`  ✓ Found ${newFollowers} new followers from ${relayEvents.length} events in ${batchCount} batches (${followers.size} total)`, 'success');
+
+                    } catch (relayErr) {
+                        log(`  ✗ Failed: ${relayErr.message}`, 'error');
+                        relayStats[relay].error = relayErr.message;
+                    }
+                }
+
+                state.followers = Array.from(followers);
+                state.pending = [...state.followers];
+                state.sent = [];
+                state.failed = [];
+                state.retryCount = {};
+
+                // Summary
+                logHeader('\n=== Fetch Summary ===');
+                log(`✓ Found ${state.followers.length} unique followers`, 'success');
+                
+                log('\nRelay breakdown:', 'info');
+                for (const [relay, stats] of Object.entries(relayStats)) {
+                    const relayName = relay.replace('wss://', '');
+                    if (stats.error) {
+                        log(`  ✗ ${relayName}: Failed (${stats.error})`, 'error');
+                    } else {
+                        log(`  ✓ ${relayName}: ${stats.events} events, ${stats.followers} new followers`, 'info');
+                    }
+                }
+                
+                if (state.followers.length === 0) {
+                    log('\n⚠️ No followers found. This could mean:', 'warning');
+                    log('  - The account has no followers yet', 'warning');
+                    log('  - Relays don\'t have the data', 'warning');
+                    log('  - Try adding more relays (e.g., wss://relay.primal.net, wss://nos.lol)', 'warning');
+                } else {
+                    log('\nFirst 10 followers:', 'info');
+                    state.followers.slice(0, 10).forEach((pubkey, i) => {
+                        log(`  ${i + 1}. ${pubkey.substring(0, 16)}...`, 'info');
+                    });
+                    if (state.followers.length > 10) {
+                        log(`  ... and ${state.followers.length - 10} more`, 'info');
+                    }
+                    elements.startBtn.disabled = false;
+                }
+
+                elements.statusSection.classList.remove('hidden');
+                updateStats();
+
+            } catch (err) {
+                log(`✗ Error: ${err.message}`, 'error');
+                log('Try checking:', 'warning');
+                log('  - NPUB is correct', 'warning');
+                log('  - Relays are accessible', 'warning');
+                log('  - Your internet connection', 'warning');
+                console.error(err);
+            } finally {
+                elements.fetchBtn.disabled = false;
+                elements.fetchBtn.innerHTML = '🔍 Fetch Followers (Preview)';
+            }
+        }
+
+        // Send direct message
+        async function sendDirectMessage(recipientPubkey, message, config) {
+            try {
+                let eventToPublish;
+
+                if (config.encryptionMethod === 'nip17') {
+                    const recipient = { publicKey: recipientPubkey };
+                    eventToPublish = nip17.wrapEvent(state.privateKey, recipient, message);
+                } else {
+                    const encryptedContent = await nip04.encrypt(state.privateKey, recipientPubkey, message);
+                    const eventTemplate = {
+                        kind: 4,
+                        created_at: Math.floor(Date.now() / 1000),
+                        tags: [['p', recipientPubkey]],
+                        content: encryptedContent
+                    };
+                    eventToPublish = finalizeEvent(eventTemplate, state.privateKey);
+                }
+
+                return new Promise((resolve) => {
+                    const timeout = setTimeout(() => resolve(false), 10000);
+                    
+                    Promise.any(state.pool.publish(config.relays, eventToPublish))
+                        .then(() => {
+                            clearTimeout(timeout);
+                            resolve(true);
+                        })
+                        .catch(() => {
+                            clearTimeout(timeout);
+                            resolve(false);
+                        });
+                });
+            } catch (err) {
+                console.error('Error sending message:', err);
+                return false;
+            }
+        }
+
+        // Throttler
+        class Throttler {
+            constructor(messagesPerMinute) {
+                this.interval = 60000 / messagesPerMinute;
+                this.lastMessageTime = 0;
+            }
+
+            async wait() {
+                const now = Date.now();
+                const timeSinceLastMessage = now - this.lastMessageTime;
+                const timeToWait = Math.max(0, this.interval - timeSinceLastMessage);
+                
+                if (timeToWait > 0) {
+                    await new Promise(resolve => setTimeout(resolve, timeToWait));
+                }
+                
+                this.lastMessageTime = Date.now();
+            }
+        }
+
+        // Main sending loop
+        async function startSending() {
+            const config = getConfig();
+            if (!validateConfig(config)) return;
+            if (!decodeKeys(config)) return;
+
+            if (state.pending.length === 0) {
+                alert('No followers to message. Please fetch followers first.');
+                return;
+            }
+
+            state.config = config;
+            state.isRunning = true;
+            state.isPaused = false;
+
+            setStatus('running');
+            updateButtons(true, false);
+
+            logHeader('\n=== Starting Message Campaign ===');
+            log(`Sending to ${state.pending.length} recipients`, 'info');
+            log(`Rate: ${config.messagesPerMinute} messages/minute`, 'info');
+            log(`Encryption: ${config.encryptionMethod.toUpperCase()}`, 'info');
+
+            const throttler = new Throttler(config.messagesPerMinute);
+            const workQueue = [...state.pending];
+
+            for (let i = 0; i < workQueue.length && state.isRunning; i++) {
+                // Handle pause
+                while (state.isPaused && state.isRunning) {
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                }
+
+                if (!state.isRunning) break;
+
+                const follower = workQueue[i];
+                
+                await throttler.wait();
+                
+                const success = await sendDirectMessage(follower, config.message, config);
+                
+                if (success) {
+                    state.sent.push(follower);
+                    state.pending = state.pending.filter(p => p !== follower);
+                    delete state.retryCount[follower];
+                    log(`✓ Sent to ${follower.substring(0, 16)}...`, 'success');
+                } else {
+                    if (!state.failed.includes(follower)) {
+                        state.failed.push(follower);
+                    }
+                    state.pending = state.pending.filter(p => p !== follower);
+                    state.retryCount[follower] = (state.retryCount[follower] || 0) + 1;
+                    log(`✗ Failed to send to ${follower.substring(0, 16)}...`, 'error');
+                }
+                
+                updateStats();
+            }
+
+            if (state.isRunning) {
+                logHeader('\n=== Campaign Complete ===');
+                log(`Total sent: ${state.sent.length}`, 'success');
+                log(`Total failed: ${state.failed.length}`, state.failed.length > 0 ? 'warning' : 'info');
+                setStatus('complete');
+            } else {
+                log('\nCampaign stopped by user', 'warning');
+                setStatus('idle');
+            }
+
+            state.isRunning = false;
+            state.isPaused = false;
+            updateButtons(false, false);
+        }
+
+        // Event listeners
+        elements.fetchBtn.addEventListener('click', fetchFollowers);
+        elements.startBtn.addEventListener('click', startSending);
+        
+        elements.pauseBtn.addEventListener('click', () => {
+            state.isPaused = true;
+            setStatus('paused');
+            updateButtons(true, true);
+            log('Campaign paused', 'warning');
+        });
+
+        elements.resumeBtn.addEventListener('click', () => {
+            state.isPaused = false;
+            setStatus('running');
+            updateButtons(true, false);
+            log('Campaign resumed', 'info');
+        });
+
+        elements.stopBtn.addEventListener('click', () => {
+            state.isRunning = false;
+            state.isPaused = false;
+            setStatus('idle');
+            updateButtons(false, false);
+            log('Campaign stopped', 'warning');
+        });
+
+        elements.resetBtn.addEventListener('click', () => {
+            if (state.isRunning) {
+                alert('Please stop the campaign before resetting');
+                return;
+            }
+            
+            state.followers = [];
+            state.sent = [];
+            state.failed = [];
+            state.pending = [];
+            state.retryCount = {};
+            
+            elements.logContainer.innerHTML = '';
+            elements.statusSection.classList.add('hidden');
+            elements.startBtn.disabled = true;
+            
+            log('State reset', 'info');
+        });
+
+        // Save state to localStorage
+        window.addEventListener('beforeunload', () => {
+            if (state.followers.length > 0) {
+                const saveState = {
+                    followers: state.followers,
+                    sent: state.sent,
+                    failed: state.failed,
+                    pending: state.pending,
+                    retryCount: state.retryCount
+                };
+                localStorage.setItem('nostrDmBotState', JSON.stringify(saveState));
+            }
+        });
+
+        // Load state from localStorage on startup
+        const savedState = localStorage.getItem('nostrDmBotState');
+        if (savedState) {
+            try {
+                const loaded = JSON.parse(savedState);
+                if (loaded.followers && loaded.followers.length > 0) {
+                    if (confirm('Found saved progress. Would you like to resume?')) {
+                        state.followers = loaded.followers;
+                        state.sent = loaded.sent || [];
+                        state.failed = loaded.failed || [];
+                        state.pending = loaded.pending || [];
+                        state.retryCount = loaded.retryCount || {};
+                        
+                        elements.statusSection.classList.remove('hidden');
+                        updateStats();
+                        
+                        log('Loaded saved state', 'success');
+                        log(`Followers: ${state.followers.length}`, 'info');
+                        log(`Sent: ${state.sent.length}`, 'info');
+                        log(`Failed: ${state.failed.length}`, 'info');
+                        log(`Pending: ${state.pending.length}`, 'info');
+                    }
+                }
+            } catch (err) {
+                console.error('Error loading saved state:', err);
+            }
+        }
+    </script>
+</body>
+</html>
